@@ -63,7 +63,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='VideoFreezeDetector',
+    name='视频卡顿检测工具',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
