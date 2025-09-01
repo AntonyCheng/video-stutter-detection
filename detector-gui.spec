@@ -1,26 +1,31 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
 import sys
-from pathlib import Path
 
 block_cipher = None
 
-# 获取必要的包路径
-import cv2
-import skimage
-import numpy
+# 设置 ffmpeg 文件路径（根据你的实际路径修改）
+ffmpeg_dir = './ffmpeg/bin'  # 假设你把 ffmpeg 放在这个目录
+ffmpeg_exe = os.path.join(ffmpeg_dir, 'ffmpeg.exe')
+ffprobe_exe = os.path.join(ffmpeg_dir, 'ffprobe.exe')
 
-cv2_path = Path(cv2.__file__).parent
-skimage_path = Path(skimage.__file__).parent
-numpy_path = Path(numpy.__file__).parent
+# 检查文件是否存在
+if not os.path.exists(ffmpeg_exe):
+    print(f"错误: 找不到 {ffmpeg_exe}")
+    sys.exit(1)
+if not os.path.exists(ffprobe_exe):
+    print(f"错误: 找不到 {ffprobe_exe}")
+    sys.exit(1)
 
 a = Analysis(
     ['detector-gui.py'],
     pathex=[],
-    binaries=[],
-    datas=[
-        # 添加必要的数据文件
-        (cv2_path, 'cv2'),
+    binaries=[
+        # 添加 ffmpeg 和 ffprobe
+        (ffmpeg_exe, '.'),
+        (ffprobe_exe, '.'),
     ],
+    datas=[],
     hiddenimports=[
         'cv2',
         'numpy',
@@ -32,7 +37,6 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
-        # 排除不需要的模块
         'matplotlib',
         'pandas',
         'sphinx',
@@ -43,20 +47,12 @@ a = Analysis(
         'notebook',
         'ipython',
         'pytest',
-        'jedi',
-        'pylint',
-        'setuptools',
-        'pip',
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,
     noarchive=False,
 )
-
-# 过滤不需要的二进制文件
-a.binaries = [x for x in a.binaries if not x[0].startswith('sphinx')]
-a.binaries = [x for x in a.binaries if not x[0].startswith('paramiko')]
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
@@ -72,7 +68,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    upx_exclude=[],
+    upx_exclude=['ffmpeg.exe', 'ffprobe.exe'],
     runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,

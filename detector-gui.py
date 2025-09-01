@@ -6,6 +6,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -305,6 +306,40 @@ class IntegratedVideoProcessor:
         # 验证目标帧率
         if target_fps not in [10, 20, 30]:
             raise ValueError("目标帧率必须是10、20或30之一")
+        # 获取 ffmpeg 路径
+        self.ffmpeg_path = self.get_ffmpeg_path()
+        self.ffprobe_path = self.get_ffprobe_path()
+
+    def get_ffmpeg_path(self):
+        """获取 ffmpeg 可执行文件路径"""
+        if getattr(sys, 'frozen', False):
+            # 如果是打包后的程序
+            base_path = sys._MEIPASS
+        else:
+            # 如果是开发环境
+            base_path = os.path.dirname(os.path.abspath(__file__))
+
+        # Windows
+        if sys.platform == 'win32':
+            ffmpeg_name = 'ffmpeg.exe'
+        else:
+            ffmpeg_name = 'ffmpeg'
+
+        return os.path.join(base_path, ffmpeg_name)
+
+    def get_ffprobe_path(self):
+        """获取 ffprobe 可执行文件路径"""
+        if getattr(sys, 'frozen', False):
+            base_path = sys._MEIPASS
+        else:
+            base_path = os.path.dirname(os.path.abspath(__file__))
+
+        if sys.platform == 'win32':
+            ffprobe_name = 'ffprobe.exe'
+        else:
+            ffprobe_name = 'ffprobe'
+
+        return os.path.join(base_path, ffprobe_name)
 
     def log(self, message):
         """输出日志消息"""
@@ -314,21 +349,32 @@ class IntegratedVideoProcessor:
             print(message)
 
     def check_ffmpeg(self):
-        """检查系统是否安装了ffmpeg"""
+        """检查 ffmpeg 是否可用"""
         try:
-            subprocess.run(['ffmpeg', '-version'],
+            # 先尝试使用打包的 ffmpeg
+            subprocess.run([self.ffmpeg_path, '-version'],
                            stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL,
                            check=True)
             return True
-        except (subprocess.CalledProcessError, FileNotFoundError):
-            return False
+        except:
+            try:
+                # 如果失败，尝试系统 ffmpeg
+                subprocess.run(['ffmpeg', '-version'],
+                               stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL,
+                               check=True)
+                self.ffmpeg_path = 'ffmpeg'
+                self.ffprobe_path = 'ffprobe'
+                return True
+            except:
+                return False
 
     def get_video_info(self, video_path):
         """获取视频基本信息"""
         try:
             cmd = [
-                'ffprobe', '-v', 'quiet', '-print_format', 'json',
+                self.ffprobe_path, '-v', 'quiet', '-print_format', 'json',
                 '-show_format', '-show_streams', video_path
             ]
             result = subprocess.run(cmd, capture_output=True, text=True, check=True)
@@ -378,7 +424,7 @@ class IntegratedVideoProcessor:
         settings = quality_settings.get(quality, quality_settings['medium'])
 
         cmd = [
-            'ffmpeg',
+            self.ffmpeg_path,
             '-i', input_file,
             '-r', str(target_fps),
             '-c:v', 'libx264',
