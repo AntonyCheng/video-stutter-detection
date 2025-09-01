@@ -16,10 +16,7 @@ numpy_path = Path(numpy.__file__).parent
 a = Analysis(
     ['detector-gui.py'],
     pathex=[],
-    binaries=[
-        ('./ffmpeg/bin/ffmpeg.exe', '.'),
-        ('./ffmpeg/bin/ffprobe.exe', '.'),
-    ],
+    binaries=[],
     datas=[
         # 添加必要的数据文件
         (cv2_path, 'cv2'),
